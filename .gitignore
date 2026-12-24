@@ -19,3 +19,7 @@ __pycache__/
 .vscode/
 .idea/
 *.egg-info/
+
+# Resultados de prueba y documentos con datos personales (NO subir)
+resultado_test.jpg
+*.docx
