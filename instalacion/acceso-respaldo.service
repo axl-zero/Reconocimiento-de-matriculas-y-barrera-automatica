@@ -1,0 +1,12 @@
+[Unit]
+Description=Copia diaria de la base de datos del control de acceso
+
+[Service]
+Type=oneshot
+User=acceso
+Group=acceso
+WorkingDirectory=/var/lib/acceso-vehicular
+Environment=HOME=/var/lib/acceso-vehicular
+ExecStart=/opt/acceso-vehicular/venv/bin/python -m acceso --config /etc/acceso-vehicular/configuracion.toml respaldo
+# Conserva las copias de los últimos 30 días.
+ExecStartPost=/usr/bin/find /var/lib/acceso-vehicular/respaldos -name "acceso-*.db" -mtime +30 -delete
