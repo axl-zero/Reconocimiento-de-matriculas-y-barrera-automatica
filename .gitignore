@@ -1,25 +1,25 @@
-# Entorno virtual
+# Entornos y archivos generados
 .venv/
 venv/
-env/
-
-# Credenciales (NUNCA subir a Git)
-credentials.json
-
-# Logs del sistema
-logs/
-
-# Python cache
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
 
-# IDE
+# Datos y secretos de cada instalación: nunca se suben
+/datos/
+configuracion.toml
+credenciales-google.json
+credentials.json
+*.pem
+
+# Documentos con datos personales y resultados de prueba
+*.docx
+resultado_test.jpg
+
+# Editores
 .vscode/
 .idea/
-*.egg-info/
-
-# Resultados de prueba y documentos con datos personales (NO subir)
-resultado_test.jpg
-*.docx

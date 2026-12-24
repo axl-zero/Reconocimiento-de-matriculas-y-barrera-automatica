@@ -1,0 +1,7 @@
+# Finales de línea de Linux en todo el proyecto: el instalador y los servicios se usan en la Raspberry Pi
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.pdf binary
+*.ttf binary
+*.woff2 binary

@@ -1,0 +1,58 @@
+# Copia este archivo como configuracion.toml y cambia solo lo que necesites.
+# Todo lo que borres conserva el valor que ves aquí.
+
+modo = "simulado"              # "simulado" usa una Raspberry Pi virtual; "real" usa los pines
+nombre = "Portería principal"  # aparece en el panel
+zona_horaria = "America/Bogota"
+carpeta_datos = "datos"        # base de datos, fotos y registros del programa
+
+[camara]
+# "simulada", "usb:0", "csi" o "rtsp://usuario:clave@192.168.1.50/stream1"
+fuente = "simulada"
+ancho = 1280
+alto = 720
+# Parte de la imagen donde buscar placas: arriba, abajo, izquierda, derecha (de 0 a 1).
+zona = [0.0, 1.0, 0.0, 1.0]
+
+[lectura]
+confianza_minima = 0.80   # por debajo, la lectura no cuenta
+lecturas_iguales = 3      # cuántas veces seguidas debe leerse la misma placa
+ventana_s = 2.5           # en cuántos segundos
+ancho_minimo_px = 70      # placas más pequeñas dan errores que parecen seguros
+hilos = 2                 # núcleos que usa el lector
+
+[barrera]
+actuador = "servo"          # "servo" mueve el brazo de la maqueta; "rele" pide abrir a una barrera comercial
+angulo_cerrada = 0.0
+angulo_abierta = 90.0
+segundos_movimiento = 1.2   # lo que tarda el brazo en subir o bajar
+espera_minima_s = 3.0       # nunca cierra antes de este tiempo
+libre_para_cerrar_s = 1.5   # el paso debe estar libre este tiempo seguido
+espera_maxima_s = 20.0      # si nadie pasa, cierra
+alerta_abierta_s = 60.0     # avisa si sigue abierta
+pulso_rele_s = 0.8
+
+[sensores]
+presencia_cm = 120.0   # más cerca que esto cuenta como vehículo. Maqueta: 15
+alcance_cm = 400.0
+sin_eco_s = 1.5
+
+[hoja]
+activa = false
+id = ""   # lo que va entre /d/ y /edit en la dirección de la hoja
+credenciales = "credenciales-google.json"
+pestana_placas = "placas_autorizadas"
+pestana_registros = "registros"
+cada_s = 60.0
+
+[web]
+host = "127.0.0.1"   # "0.0.0.0" para entrar desde otros equipos de la red
+puerto = 8080
+horas_sesion = 12.0
+certificado = ""     # con los dos archivos, el panel usa HTTPS
+llave = ""
+
+[retencion]
+dias_fotos = 30
+dias_registros = 365
+max_mb_fotos = 1000
