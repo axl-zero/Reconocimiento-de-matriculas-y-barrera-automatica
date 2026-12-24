@@ -1,189 +1,89 @@
-# 🚗 Sistema de Reconocimiento de Matrículas Vehiculares
+# Control de acceso vehicular por matrícula
 
-Sistema híbrido (local + nube) que detecta matrículas vehiculares mediante cámara web, valida acceso contra Google Sheets y simula el control de una barrera automática.
+Lee la placa de cada vehículo, la compara con una lista y mueve una barrera. Está hecho para una Raspberry Pi, no depende de internet y trae un simulador para usarlo en cualquier computador.
 
----
+![Panel de la portería con un vehículo autorizado](evidencias/porteria.png)
 
-## 📁 Estructura del Proyecto
+## Pruébalo en tu computador
 
-```
-intelligent_access_system/
-├── main.py              # Orquestador principal
-├── camera.py            # Captura de video (OpenCV)
-├── ocr.py               # Extracción de texto (EasyOCR / Tesseract)
-├── validator.py         # Validación de placa + cooldown
-├── sheets_service.py    # Google Sheets API (lectura/escritura)
-├── barrier.py           # Simulación de barrera
-├── logger.py            # Sistema de logging
-├── config.py            # Configuración global
-├── credentials.json     # 🔐 Credenciales Service Account (NO subir a Git)
-├── requirements.txt     # Dependencias Python
-└── logs/                # Carpeta de logs (generada automáticamente)
-```
-
----
-
-## ⚙️ Instalación
-
-### 1. Instalar dependencias Python
+Necesitas Python 3.11 o más reciente. La primera vez descarga los modelos de lectura.
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/axl-zero/Reconocimiento-de-matriculas-y-barrera-automatica.git
+cd Reconocimiento-de-matriculas-y-barrera-automatica
+python -m venv .venv
+.venv\Scripts\activate            # en Linux o macOS: source .venv/bin/activate
+pip install -e .
+python -m acceso iniciar
 ```
 
-### 2. Instalar Tesseract (solo si usas `OCR_ENGINE = "tesseract"`)
+Abre <http://localhost:8080> y crea tu usuario. En el **Banco de pruebas** puedes hacer llegar vehículos, enviar fotos y provocar averías: cortar el cable de un sensor, quitar internet o pulsar la parada.
 
-- **Windows**: Descarga desde https://github.com/UB-Mannheim/tesseract/wiki
-- Instala en: `C:\Program Files\Tesseract-OCR\`
-- Verifica en `config.py` que `TESSERACT_CMD` apunte al ejecutable correcto
+Para usar tu cámara web, copia `configuracion.ejemplo.toml` como `configuracion.toml` y pon `fuente = "usb:0"`. Muéstrale la foto de una placa.
 
----
+## Cómo decide
 
-## 🔑 Configuración de Google Sheets
+1. El ultrasonido o la cámara detectan un vehículo.
+2. El lector localiza la placa y la lee. Exige tres lecturas iguales y seguras.
+3. Si está en la lista, vigente y en su horario, la barrera abre. Si no, decide la portería con la foto delante.
+4. La barrera baja cuando la fotocélula confirma que no hay nada debajo, después de comprobar que la propia fotocélula funciona.
 
-### Paso 1: Habilitar la Google Sheets API
+Una lectura dudosa nunca abre sola, y un cable suelto cuenta como obstáculo.
 
-1. Ve a [Google Cloud Console](https://console.cloud.google.com/)
-2. Crea un proyecto nuevo o selecciona uno existente
-3. Navega a **APIs y Servicios → Biblioteca**
-4. Busca **Google Sheets API** y haz clic en **Habilitar**
+## Móntalo de verdad
 
-### Paso 2: Crear Service Account
+| Documento | Para qué |
+|---|---|
+| [Planos y manual en PDF](docs/plano/planos-y-manual.pdf) | Las cuatro láminas y el manual, listos para imprimir |
+| [Manual de montaje](docs/MANUAL-DE-MONTAJE.md) | Materiales, cable por cable, pruebas de cada pieza y solución de fallos |
+| [Conectar Google Sheets](docs/GOOGLE-SHEETS.md) | Cuenta de servicio, columnas y mensajes de error |
+| [Uso y mantenimiento](docs/OPERACION.md) | Portería, copias de seguridad, red y datos personales |
+| [Investigación](docs/INVESTIGACION.md) | Tecnologías comparadas, mediciones, fuentes y límites |
 
-1. Ve a **APIs y Servicios → Credenciales**
-2. Clic en **Crear credenciales → Cuenta de servicio**
-3. Completa el nombre (ej: `access-system-sa`) y crea
-4. En la cuenta creada, ve a la pestaña **Claves**
-5. Clic en **Agregar clave → Crear clave nueva → JSON**
-6. Descarga el archivo JSON
-7. **Renómbralo a `credentials.json`** y colócalo en la raíz del proyecto
+[![Plano eléctrico](docs/plano/2-electrico.svg)](docs/plano/2-electrico.svg)
 
-### Paso 3: Crear el Google Spreadsheet
+## Qué está comprobado y qué no
 
-1. Crea un nuevo Google Spreadsheet en [sheets.google.com](https://sheets.google.com)
-2. Crea dos hojas con exactamente estos nombres:
+- **Lector:** 4 de 4 fotos reales y 18 de 20 placas dibujadas en condiciones difíciles. Ninguna placa mal leída podría haber abierto. Solo hay cuatro fotos reales, así que no es un porcentaje de acierto en la calle.
+- **Sistema:** más de 110 pruebas automáticas del programa, los sensores simulados, la hoja y el panel, en Windows y en Linux ARM de 64 bits.
+- **Instalación:** se ejecuta completa en cada cambio, incluido el reinicio automático si el programa se congela.
+- **Falta** probarlo en una Raspberry Pi física, con sus sensores y su servo. El [manual](docs/MANUAL-DE-MONTAJE.md#8-lista-de-aceptación) tiene la lista para hacerlo.
 
-   **Hoja: `placas_autorizadas`**
-   | placa  |
-   |--------|
-   | ABC123 |
-   | XYZ789 |
+La maqueta usa un servo. Para una barrera real, el sistema acciona un relé y las protecciones son las de una barrera comercial.
 
-   **Hoja: `registros`**
-   | fecha | placa | estado |
-   |-------|-------|--------|
+## Comandos
 
-3. **Copia el ID del Spreadsheet** de la URL:
-   ```
-   https://docs.google.com/spreadsheets/d/[ESTE_ES_EL_ID]/edit
-   ```
+| Comando | Qué hace |
+|---|---|
+| `python -m acceso iniciar` | Arranca el sistema y el panel |
+| `python -m acceso diagnostico` | Revisa cámara, lector, hoja, red y equipo |
+| `python -m acceso probar [componente]` | Prueba guiada de cada pieza del montaje |
+| `python -m acceso evaluar` | Mide el lector con las fotos etiquetadas |
+| `python -m acceso plano` | Vuelve a dibujar los planos a partir del cableado |
+| `python -m acceso respaldo` | Copia la base de datos |
+| `python -m acceso usuario crear ana` | Crea un usuario del panel |
 
-### Paso 4: Compartir con la Service Account
+## Carpetas
 
-1. Abre tu Spreadsheet
-2. Clic en **Compartir**
-3. Pega el **email de la Service Account** (lo encuentras en el `credentials.json`, campo `client_email`)
-4. Dale permiso de **Editor**
-5. Clic en **Enviar** (sin notificar)
+| Carpeta | Contenido |
+|---|---|
+| `acceso/dominio` | Reglas: placas, acuerdo entre lecturas, decisión y barrera. Sin dependencias de hardware |
+| `acceso/hardware` | Cableado, sensores, servo y Raspberry Pi simulada |
+| `acceso/vision` | Cámara, lector y evaluación |
+| `acceso/datos` | Base de datos, hoja de cálculo y sincronización |
+| `acceso/web` | Panel y su seguridad |
+| `acceso/planos` | Generador de los planos |
+| `datos_prueba` | Fotos etiquetadas para medir el lector |
+| `instalacion` | Instalador y servicios para la Raspberry Pi |
+| `evidencias` | Capturas del sistema funcionando |
+| `tests` | Pruebas automáticas |
 
-### Paso 5: Actualizar config.py
-
-Edita `config.py` y reemplaza:
-```python
-SPREADSHEET_ID = "TU_SPREADSHEET_ID_AQUI"
-```
-con el ID copiado en el Paso 3.
-
----
-
-## ▶️ Ejecución
+## Desarrollo
 
 ```bash
-python main.py
+pip install -e .[desarrollo,planos]
+pytest -n 4 --dist worksteal
+ruff check . && ruff format --check .
 ```
 
-### Controles en la ventana de video
-
-| Tecla | Acción |
-|-------|--------|
-| `Q` / `ESC` | Salir del sistema |
-| `R` | Forzar actualización del caché de placas |
-| `C` | Limpiar cooldowns activos |
-| `B` | Abrir/cerrar barrera manualmente |
-| `I` | Mostrar info del sistema en consola |
-
----
-
-## 🔧 Configuración avanzada (config.py)
-
-| Parámetro | Valor por defecto | Descripción |
-|-----------|-------------------|-------------|
-| `OCR_ENGINE` | `"easyocr"` | Motor OCR: `"easyocr"` o `"tesseract"` |
-| `PLATE_COOLDOWN_SECONDS` | `10` | Tiempo entre lecturas repetidas de la misma placa |
-| `CACHE_TTL_SECONDS` | `300` | Tiempo de vida del caché de placas (5 min) |
-| `BARRIER_OPEN_DURATION` | `5` | Segundos que la barrera permanece abierta |
-| `CAMERA_INDEX` | `0` | Índice de la webcam (0 = cámara por defecto) |
-| `PLATE_PATTERN` | `^[A-Z]{2,3}[0-9]{3,4}$` | Regex del formato de placa de tu país |
-| `LOG_LEVEL` | `"INFO"` | Nivel de logging: DEBUG, INFO, WARNING, ERROR |
-
-### Cambiar patrón de matrícula
-
-Edita `PLATE_PATTERN` en `config.py` según el formato de tu país:
-
-```python
-# Ecuador: AB1234 o ABC1234
-PLATE_PATTERN = r"^[A-Z]{2,3}[0-9]{3,4}$"
-
-# España: 1234ABC
-PLATE_PATTERN = r"^[0-9]{4}[A-Z]{3}$"
-
-# Colombia: ABC123
-PLATE_PATTERN = r"^[A-Z]{3}[0-9]{3}$"
-```
-
----
-
-## 🔐 Seguridad
-
-- **Nunca** subas `credentials.json` a GitHub
-- Agrega al `.gitignore`:
-  ```
-  credentials.json
-  logs/
-  __pycache__/
-  ```
-- Las credenciales se leen desde el archivo en tiempo de ejecución (no hardcodeadas)
-
----
-
-## 🚀 Migración a Raspberry Pi
-
-Los únicos cambios necesarios para migrar al hardware real son en `barrier.py`:
-
-```python
-# Reemplazar _simulate_movement() con control GPIO:
-import RPi.GPIO as GPIO
-
-SERVO_PIN = 18  # Pin GPIO del servomotor
-GPIO.setmode(GPIO.BCM)
-GPIO.setup(SERVO_PIN, GPIO.OUT)
-servo = GPIO.PWM(SERVO_PIN, 50)
-
-def open(self):
-    servo.ChangeDutyCycle(7.5)  # 90° = barrera abierta
-
-def close(self):
-    servo.ChangeDutyCycle(2.5)  # 0° = barrera cerrada
-```
-
-El resto del código (OCR, Google Sheets, validación) funciona sin cambios en Raspberry Pi.
-
----
-
-## 📊 Ejemplo de registros en Google Sheets
-
-| fecha | placa | estado |
-|-------|-------|--------|
-| 2026-03-21 13:05:22 | ABC123 | AUTORIZADO |
-| 2026-03-21 13:07:45 | ZZZ999 | DENEGADO |
-| 2026-03-21 13:12:10 | XYZ789 | AUTORIZADO |
+El lector es [fast-alpr](https://github.com/ankandrew/fast-alpr) (MIT). La letra del panel es [Barlow](https://github.com/jpt/barlow), con licencia SIL Open Font.

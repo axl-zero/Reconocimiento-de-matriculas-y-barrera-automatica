@@ -1,0 +1,34 @@
+[Unit]
+Description=Control de acceso vehicular por matrícula
+Wants=network-online.target
+After=network-online.target time-sync.target
+
+[Service]
+# El programa avisa cuando está listo y cada dos segundos mientras funciona.
+# Si deja de avisar 30 segundos, systemd lo reinicia.
+Type=notify
+WatchdogSec=30
+Restart=always
+RestartSec=3
+TimeoutStartSec=120
+
+User=acceso
+Group=acceso
+StateDirectory=acceso-vehicular
+# lgpio crea archivos temporales en la carpeta de trabajo: debe poder escribir en ella.
+WorkingDirectory=/var/lib/acceso-vehicular
+Environment=HOME=/var/lib/acceso-vehicular PYTHONUNBUFFERED=1
+ExecStart=/opt/acceso-vehicular/venv/bin/python -m acceso --config /etc/acceso-vehicular/configuracion.toml iniciar
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

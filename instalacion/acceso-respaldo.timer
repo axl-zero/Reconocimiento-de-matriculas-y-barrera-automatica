@@ -1,0 +1,9 @@
+[Unit]
+Description=Copia diaria de la base de datos del control de acceso
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

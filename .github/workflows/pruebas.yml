@@ -1,0 +1,85 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codigo:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .[desarrollo,planos]
+      - run: ruff check . && ruff format --check .
+      - name: Los planos corresponden al cableado del programa
+        run: python -m acceso plano --sin-pdf && git diff --exit-code docs
+
+  pruebas:
+    strategy:
+      fail-fast: false
+      matrix:
+        # ARM de 64 bits es la arquitectura de la Raspberry Pi.
+        include:
+          - { equipo: ubuntu-24.04-arm, python: "3.11" }
+          - { equipo: ubuntu-24.04-arm, python: "3.13" }
+          - { equipo: windows-2025, python: "3.12" }
+    runs-on: ${{ matrix.equipo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .[desarrollo]
+      - run: pytest -n 4 --dist worksteal -m "not vision"
+      - name: Lector real contra las fotos etiquetadas
+        run: pytest -m vision && python -m acceso evaluar
+
+  instalacion:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar dos veces, como en una actualización
+        run: sudo bash instalacion/instalar.sh && sudo bash instalacion/instalar.sh
+      - name: El panel responde por HTTPS
+        run: curl --fail --insecure --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors https://localhost:8080/salud
+      - name: Un vehículo autorizado abre la barrera en el sistema instalado
+        run: python3 tests/humo.py https://localhost:8080
+      - name: Memoria del sistema después de leer placas
+        run: systemctl show acceso-vehicular -p MemoryCurrent -p MemoryPeak -p TasksCurrent
+      - name: La copia de seguridad se crea
+        run: sudo systemctl start acceso-respaldo.service && sudo ls -l /var/lib/acceso-vehicular/respaldos
+      - name: Si el programa se congela, vuelve solo
+        run: |
+          antes=$(systemctl show -p MainPID --value acceso-vehicular)
+          sudo kill -STOP "$antes"
+          for _ in $(seq 40); do
+            sleep 2
+            ahora=$(systemctl show -p MainPID --value acceso-vehicular)
+            if [ "$ahora" != "$antes" ] && [ "$ahora" != 0 ] && systemctl is-active --quiet acceso-vehicular; then
+              echo "Reiniciado: $antes -> $ahora"; exit 0
+            fi
+          done
+          exit 1
+      - if: always()
+        run: sudo journalctl -u acceso-vehicular --no-pager | tail -40
