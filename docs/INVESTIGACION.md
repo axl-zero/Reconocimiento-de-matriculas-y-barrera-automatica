@@ -31,7 +31,7 @@ Fuentes: [fast-alpr](https://pypi.org/project/fast-alpr/), [EasyOCR](https://pyp
 
 ### Resultados medidos
 
-28 imágenes, en un computador con Ryzen 5 6600H. Se repite con `python -m acceso evaluar`.
+28 imágenes. Los aciertos fueron los mismos en Windows y en Linux ARM de 64 bits. Se repite con `python -m acceso evaluar`.
 
 | Grupo | Aciertos | Errores que podrían abrir |
 |---|---:|---:|
@@ -44,11 +44,23 @@ Fuentes: [fast-alpr](https://pypi.org/project/fast-alpr/), [EasyOCR](https://pyp
 | Motocicletas | 2 de 2 | 0 |
 | Casos que no deben abrir | 3 de 4 | 1 |
 
-Cada lectura tarda entre 25 y 45 ms en ese equipo. Los dos fallos por movimiento tuvieron confianza de 0,53 y 0,70, por debajo del mínimo de 0,80: esos vehículos pasan a la portería.
+Los dos fallos por movimiento tuvieron confianza de 0,53 a 0,70, por debajo del mínimo de 0,80: esos vehículos pasan a la portería.
 
 El caso restante es un letrero amarillo con la palabra «SALIDA» dibujado como una placa: el lector ve `SAL10A` con total seguridad. No abre, porque esa placa no está en la lista, pero muestra un límite del sistema: **una placa falsa bien impresa se lee como una verdadera**. Reconocer la placa no prueba quién conduce.
 
 Solo 4 de las 28 fotos son reales. Las demás están dibujadas y no tienen barro, golpes ni reflejos, así que estas cifras no predicen el acierto en la calle.
+
+### Velocidad y memoria
+
+Medido el 24 de diciembre de 2026 con el sistema instalado y funcionando en modo simulado:
+
+| | Windows, Ryzen 5 6600H | Linux ARM de 64 bits, servidor de GitHub |
+|---|---:|---:|
+| Una lectura | 25 a 45 ms | 46 a 49 ms |
+| Memoria máxima de todo el sistema | 516 MB | 223 MB |
+| Desde que se envía el vehículo hasta que la barrera queda abierta | | 3,5 s |
+
+El tiempo de apertura incluye que el vehículo simulado se acerque y que el brazo suba. Con 223 MB cabe en una Raspberry Pi de 1 GB. La lectura será más lenta en una Raspberry Pi, porque su procesador es más modesto que el del servidor.
 
 ### Tamaño mínimo de la placa
 
